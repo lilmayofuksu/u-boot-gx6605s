@@ -991,6 +991,14 @@ config VIDEO_DW_MIPI_DSI
 	  rather requires a SoC-specific glue driver to call it), it
 	  can not be enabled from the configuration menu.
 
+config VIDEO_GX6605S
+	bool "NationalChip GX6605S HDMI output"
+	select VIDEO_DW_HDMI
+	help
+	  1920x1080p60 on the internal HDMI transmitter (DVI mode) of the
+	  NationalChip GX6605S, with an RGB565 framebuffer on the VPU
+	  OSD layer that Linux can keep as a simple-framebuffer.
+
 config VIDEO_SIMPLE
 	bool "Simple display driver for preconfigured display"
 	imply VIDEO_DAMAGE
