@@ -324,6 +324,13 @@ config IMX_GPT_TIMER
 	  Select this to enable support for the timer found on
 	  NXP i.MX devices.
 
+config GX6605S_TIMER
+	bool "NationalChip GX6605S timer support"
+	depends on TIMER
+	help
+	  Select this to enable the free-running 27 MHz timer of the
+	  NationalChip GX6605S set-top box SoC.
+
 config XILINX_TIMER
 	bool "Xilinx timer support"
 	depends on TIMER
