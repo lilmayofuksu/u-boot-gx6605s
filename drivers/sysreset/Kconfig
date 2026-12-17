@@ -237,6 +237,12 @@ config SYSRESET_TPS80031
 	  Enable system power management functions found in TPS80031/TPS80032
 	  PMICs.
 
+config SYSRESET_GX6605S
+	bool "Enable support for NationalChip GX6605S reset"
+	help
+	  Reset the NationalChip GX6605S set-top box SoC through its
+	  watchdog, the only reset path it has.
+
 config SYSRESET_SYSCON
 	bool "Enable support for mfd syscon reboot driver"
 	select REGMAP
