@@ -1,0 +1,15 @@
+if TARGET_GX6605S
+
+config SYS_BOARD
+	default "gx6605s"
+
+config SYS_VENDOR
+	default "nationalchip"
+
+config SYS_CONFIG_NAME
+	default "gx6605s"
+
+config TEXT_BASE
+	default 0x90000000
+
+endif

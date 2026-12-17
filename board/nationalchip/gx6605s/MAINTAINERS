@@ -1,0 +1,12 @@
+GX6605S BOARD
+S:	Maintained
+F:	arch/csky/
+F:	board/nationalchip/gx6605s/
+F:	include/configs/gx6605s.h
+F:	configs/gx6605s_redline_defconfig
+F:	arch/csky/dts/gx6605s-redline.dts
+F:	drivers/timer/gx6605s_timer.c
+F:	drivers/sysreset/sysreset_gx6605s.c
+F:	drivers/spi/gx6605s_spi.c
+F:	drivers/video/gx6605s/
+F:	doc/board/nationalchip/
