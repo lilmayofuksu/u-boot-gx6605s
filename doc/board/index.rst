@@ -43,6 +43,7 @@ Board-specific doc
    microchip/index
    microsoft/index
    motorola/index
+   nationalchip/index
    nvidia/index
    nxp/index
    openpiton/index

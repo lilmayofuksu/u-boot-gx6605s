@@ -1,0 +1,148 @@
+.. SPDX-License-Identifier: GPL-2.0+
+
+NationalChip GX6605S (Redline G50)
+==================================
+
+The GX6605S is a DVB-S/S2 set-top box SoC: a C-SKY CK610 core (ABIv1),
+64 MB of DDR2 in the package, SPI NOR boot flash, two USB 2.0 host ports
+and an internal HDMI transmitter. This port targets the Redline G50
+receiver (Zbit ZB25VQ32 4 MB flash) and replaces the vendor loader
+completely: U-Boot's own SPL is what the boot ROM runs.
+
+What works
+----------
+
+* SPL: PLLs and clocks, DDR2 (Denali Databahn controller), loading U-Boot
+  proper from SPI flash
+* SoC setup the vendor loader's second stage did: full clock tree, USB PHY,
+  video DAC trim from OTP, pin multiplexing, default GPIOs
+* Serial console (16550 at 0x403000, 115200 8N1)
+* HDMI 1920x1080p60 (DVI mode) with a white-on-black console on the VPU OSD
+  layer. The RGB565 framebuffer at 0x13a00000 is left running for Linux's
+  simple-framebuffer driver.
+* USB: EHCI, plus the two OHCI companions for low/full-speed devices; mass
+  storage, USB keyboard, USB Ethernet (RTL8152/8153, ASIX AX88772/AX88179,
+  SMSC LAN95xx, MCS7830)
+* SPI flash (``sf``), environment in flash (redundant), self-update
+* Reset through the watchdog (the only reset the SoC has)
+* Booting mainline Linux (legacy uImage + device tree)
+
+Boot flow
+---------
+
+The boot ROM checks for ``AA 55 AA 55`` at flash offset 0, copies the next
+4 KiB into SRAM at 0x00100000 and runs it with the MMU off. That is the SPL
+(at most 0xF00 bytes; the image starts with two ``jsri`` and the exception
+vector table the ROM checks). It sets up the clocks and DDR2, maps SRAM with
+one jTLB entry, turns on the MMU and caches, reads the legacy image header
+of U-Boot proper at flash offset 0x1000, copies it to 0x90000000 (DRAM,
+cached) and starts it. On the serial port it prints ``S`` (start), ``P``
+(clocks), ``D`` (DDR2), ``H`` (header found), a dot per 64 KiB and ``L``
+(loaded); ``!`` plus two hex digits is an exception vector, ``T`` a stuck
+SPI transfer.
+
+Flash layout:
+
+==========  ==================================================
+0x000000    ``AA55AA55`` + SPL, padded with 0xff to 0x1000
+0x001000    legacy image header + ``u-boot-dtb.bin`` (U-Boot proper)
+0x100000    environment
+0x110000    redundant environment
+==========  ==================================================
+
+Building
+--------
+
+A C-SKY ABIv1 (CK610) toolchain is needed, by default with the prefix
+``csky-linux-uclibc-``. GNU ld up to at least 2.47 has a bug that breaks
+U-Boot's position-independent build: in ``bfd/elf32-csky.c``, the
+``R_CKCORE_ADDR32`` case of ``csky_elf_relocate_section`` must not turn
+references to symbols with ``non_got_ref`` set into absolute values when
+linking PIC/PIE; add ``&& !bfd_link_pic (info)`` to the condition that
+checks ``h->non_got_ref && bfd_link_executable (info)``. Without it, data
+pointers miss their ``R_CKCORE_RELATIVE`` relocation and U-Boot crashes
+after relocating itself.
+
+.. code-block:: bash
+
+    make CROSS_COMPILE=csky-linux-uclibc- gx6605s_redline_defconfig
+    make CROSS_COMPILE=csky-linux-uclibc- -j$(nproc)
+    python3 board/nationalchip/gx6605s/mkflash.py \
+        spl/u-boot-spl.bin u-boot-dtb.bin u-boot-gx6605s-flash.bin
+
+``u-boot-gx6605s-flash.bin`` is the whole flash image, written at offset 0.
+
+Flashing
+--------
+
+The first time (or to recover a box that no longer boots), use the boot
+ROM's serial download, for example NationalChip's GXDownloader
+(``boot.exe -b GX6605s-generic-sflash.boot -d <port> -c "serialdown
+0x00000000 u-boot-gx6605s-flash.bin"``, then power the box on). This works
+whatever is in the flash.
+
+After that, U-Boot updates itself. From a USB stick (FAT, first partition):
+
+.. code-block:: none
+
+    gx6605s# run update_uboot
+    gx6605s# reset
+
+``update_uboot`` loads ``${ubootfile}``, checks the boot ROM magic and the
+header and data CRC of U-Boot proper before erasing anything, and rewrites
+only the flash sectors that differ. Over the network, with a USB Ethernet
+adapter and an HTTP server:
+
+.. code-block:: none
+
+    gx6605s# usb start; dhcp; setenv httpdstp <port>
+    gx6605s# wget ${loadaddr} <server>:/u-boot-gx6605s-flash.bin
+    gx6605s# itest.l *${loadaddr} == 0x55aa55aa && setexpr ubhdr ${loadaddr} + 0x1000 && iminfo ${ubhdr} && sf probe && sf update ${loadaddr} 0 ${filesize}
+    gx6605s# reset
+
+Booting Linux
+-------------
+
+The default ``bootcmd`` (``run usbboot``) loads ``${kernelfile}``
+(``mlr.img``) and ``${fdtfile}`` (``mlr.dtb``) from the first partition of
+a USB stick and boots them with ``bootm``. The kernel is entered with
+``r2 = 0x20150401`` and ``r3`` = device tree, and the CPU set up the way
+mainline Linux needs it: CCR 0x7d (no 32-byte "double" cache lines) and
+hint register 0x1c. Legacy images marked with architecture 19 (what the
+old C-SKY tools wrote, now ``sandbox`` upstream) are accepted, and listed
+as "Sandbox".
+
+For an HDMI console in Linux, describe the framebuffer U-Boot leaves
+running and keep the kernel off it and off the video capture buffer:
+
+.. code-block:: none
+
+    framebuffer@13a00000 {
+        compatible = "simple-framebuffer";
+        reg = <0x13a00000 0x003f4800>;
+        width = <1920>;
+        height = <1080>;
+        stride = <3840>;
+        format = "r5g6b5";
+    };
+
+and reserve 0x13a00000-0x13dfffff (framebuffer and OSD region head) and
+0x13ed0000-0x13ffffff (SVPU capture DMA) as ``no-map``.
+
+Notes
+-----
+
+* The two USB ports are EHCI ports, each with its own OHCI companion
+  (0xa00000 for port 1, 0xb00000 for port 2). High-speed devices stay on
+  EHCI, low/full-speed ones such as keyboards are handed to the companion.
+* U-Boot's OHCI driver gives the controller CPU pointers as DMA addresses,
+  which here are cached SSEG0 addresses (0x9xxxxxxx) rather than physical
+  ones (0x1xxxxxxx). That works on the GX6605S because its USB bus masters
+  ignore the top address bits and reach DRAM through the same alias
+  (tested with a keyboard: enumeration, interrupt reports). EHCI already
+  translates its addresses.
+* ``dhcp`` only configures the interface (``autoload=no``), and the kernel
+  file name lives in ``kernelfile`` rather than ``bootfile``, which DHCP
+  servers overwrite.
+* A watchdog reset leaves the jTLB as it was; the SPL invalidates it before
+  adding its SRAM mapping.
