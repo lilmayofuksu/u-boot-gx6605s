@@ -22,7 +22,7 @@ struct generic_ohci {
 
 static int ohci_usb_probe(struct udevice *dev)
 {
-	struct ohci_regs *regs = dev_read_addr_ptr(dev);
+	struct ohci_regs *regs = dev_remap_addr(dev);
 	struct generic_ohci *priv = dev_get_priv(dev);
 	int err, ret;
 
