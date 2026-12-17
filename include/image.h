@@ -139,6 +139,7 @@ enum {
 	IH_ARCH_X86_64,			/* AMD x86_64, Intel and Via */
 	IH_ARCH_XTENSA,			/* Xtensa	*/
 	IH_ARCH_RISCV,			/* RISC-V */
+	IH_ARCH_CSKY,			/* C-SKY */
 
 	IH_ARCH_COUNT,
 };
@@ -1039,7 +1040,10 @@ static inline int image_check_arch(const struct legacy_img_hdr *hdr, uint8_t arc
 	if (!tools_build() && IS_ENABLED(CONFIG_SANDBOX))
 		return true;
 	return (image_get_arch(hdr) == arch) ||
-		(image_get_arch(hdr) == IH_ARCH_ARM && arch == IH_ARCH_ARM64);
+		(image_get_arch(hdr) == IH_ARCH_ARM && arch == IH_ARCH_ARM64) ||
+		/* C-SKY vendor tools used 19, which upstream later gave to sandbox */
+		(IS_ENABLED(CONFIG_CSKY) && arch == IH_ARCH_CSKY &&
+		 image_get_arch(hdr) == IH_ARCH_SANDBOX);
 }
 
 static inline int image_check_os(const struct legacy_img_hdr *hdr, uint8_t os)

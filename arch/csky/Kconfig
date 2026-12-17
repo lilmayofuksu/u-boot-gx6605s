@@ -1,0 +1,14 @@
+menu "C-SKY architecture"
+	depends on CSKY
+
+config SYS_ARCH
+	default "csky"
+
+config CPU_CK610
+	bool
+	help
+	  C-SKY CK610 core, ABIv1: MMU with the fixed SSEG0 (cached) and
+	  SSEG1 (uncached) windows onto the first 512 MB of physical
+	  addresses, 16-byte L1 cache lines.
+
+endmenu

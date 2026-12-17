@@ -110,6 +110,17 @@ config ARM
 	select SUPPORT_LITTLE_ENDIAN
 	select SUPPORT_OF_CONTROL
 
+config CSKY
+	bool "C-SKY architecture"
+	select CREATE_ARCH_SYMBOL
+	select DM
+	select DM_EVENT
+	select OF_CONTROL
+	select SUPPORT_LITTLE_ENDIAN
+	select SUPPORT_OF_CONTROL
+	select SUPPORT_SPL
+	imply CMD_DM
+
 config M68K
 	bool "M68000 architecture"
 	select HAVE_PRIVATE_LIBGCC
@@ -569,6 +580,7 @@ config SYS_NONCACHED_MEMORY
 
 source "arch/arc/Kconfig"
 source "arch/arm/Kconfig"
+source "arch/csky/Kconfig"
 source "arch/m68k/Kconfig"
 source "arch/microblaze/Kconfig"
 source "arch/mips/Kconfig"
